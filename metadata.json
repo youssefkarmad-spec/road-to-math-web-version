@@ -1,0 +1,6 @@
+{
+  "name": "Road to Math Web Version",
+  "description": "Gamified math learning app in Arabic, French, and English with placement test, 15 interactive levels, AI tutor, XP, streaks, and cloud progress sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

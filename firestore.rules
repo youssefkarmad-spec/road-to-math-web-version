@@ -1,0 +1,367 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidDateKey(dateKey) {
+      return dateKey is string && dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidWeekKey(weekKey) {
+      return weekKey is string && weekKey.matches('^[0-9]{4}-W[0-9]{2}$');
+    }
+
+    // --- Entity Validators ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+        data.ageGroup is string && data.ageGroup in ['child', 'teen', 'university', 'adult', 'beginner'] &&
+        data.onboardingCompleted is bool &&
+        data.placementCompleted is bool &&
+        data.startingLevel is int && data.startingLevel >= 1 && data.startingLevel <= 15 &&
+        data.currentLevel is int && data.currentLevel >= 1 && data.currentLevel <= 15 &&
+        data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 10000000 &&
+        data.dailyGoalXp is int && data.dailyGoalXp >= 10 && data.dailyGoalXp <= 200 &&
+        data.todayXp is int && data.todayXp >= 0 && data.todayXp <= 100000 &&
+        data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000 &&
+        data.bestStreakDays is int && data.bestStreakDays >= 0 && data.bestStreakDays <= 10000 &&
+        data.lastActiveDate is string && data.lastActiveDate.size() <= 16 &&
+        data.hearts is int && data.hearts >= 0 && data.hearts <= 5 &&
+        data.maxHearts is int && data.maxHearts == 5 &&
+        data.totalCorrect is int && data.totalCorrect >= 0 && data.totalCorrect <= 1000000 &&
+        data.totalAttempted is int && data.totalAttempted >= 0 && data.totalAttempted <= 1000000 &&
+        (!('preferredLanguage' in data) || (data.preferredLanguage is string && data.preferredLanguage in ['ar', 'fr', 'en', 'darija'])) &&
+        (!('lastStreakBonusDate' in data) || (data.lastStreakBonusDate is string && data.lastStreakBonusDate.size() <= 16)) &&
+        (!('streakBonusXpTotal' in data) || (data.streakBonusXpTotal is int && data.streakBonusXpTotal >= 0 && data.streakBonusXpTotal <= 1000000)) &&
+        (!('coins' in data) || (data.coins is int && data.coins >= 0 && data.coins <= 1000000)) &&
+        (!('equippedHat' in data) || (data.equippedHat is string && data.equippedHat in ['none', 'crown', 'grad', 'wizard', 'star'])) &&
+        (!('equippedCharacter' in data) || (data.equippedCharacter is string && data.equippedCharacter in ['piko_cat', 'raven', 'pink_rabbit', 'atlas_lion', 'astro_girl', 'sage_fox', 'prof_owl', 'dino_kid', 'dragon_vip', 'phoenix_vip'])) &&
+        (!('equippedAura' in data) || (data.equippedAura is string && data.equippedAura in ['none', 'aura_mint', 'aura_sky', 'aura_peach', 'aura_bronze', 'aura_silver', 'aura_electric', 'aura_emerald_fire', 'aura_galaxy', 'aura_legend_nova', 'aura_vip_royal'])) &&
+        (!('equippedTheme' in data) || (data.equippedTheme is string && data.equippedTheme in ['emerald', 'ocean', 'sunset', 'galaxy', 'pink', 'midnight', 'desert_gold', 'vip_imperial'])) &&
+        (!('equippedTitle' in data) || (data.equippedTitle is string && data.equippedTitle.size() <= 60)) &&
+        (!('ownedItemsCsv' in data) || (data.ownedItemsCsv is string && data.ownedItemsCsv.size() <= 800)) &&
+        (!('activeDaysCsv' in data) || (data.activeDaysCsv is string && data.activeDaysCsv.size() <= 1200)) &&
+        (!('bossesDefeatedCsv' in data) || (data.bossesDefeatedCsv is string && data.bossesDefeatedCsv.size() <= 120)) &&
+        (!('speedRunBestScore' in data) || (data.speedRunBestScore is int && data.speedRunBestScore >= 0 && data.speedRunBestScore <= 10000)) &&
+        (!('speedRunBestStreak' in data) || (data.speedRunBestStreak is int && data.speedRunBestStreak >= 0 && data.speedRunBestStreak <= 10000)) &&
+        (!('missionsDate' in data) || (data.missionsDate is string && data.missionsDate.size() <= 16)) &&
+        (!('missionsLessonsDone' in data) || (data.missionsLessonsDone is int && data.missionsLessonsDone >= 0 && data.missionsLessonsDone <= 1000)) &&
+        (!('missionsQuestionsSolved' in data) || (data.missionsQuestionsSolved is int && data.missionsQuestionsSolved >= 0 && data.missionsQuestionsSolved <= 10000)) &&
+        (!('missionsReviewsDone' in data) || (data.missionsReviewsDone is int && data.missionsReviewsDone >= 0 && data.missionsReviewsDone <= 1000)) &&
+        (!('missionsClaimedCsv' in data) || (data.missionsClaimedCsv is string && data.missionsClaimedCsv.size() <= 200)) &&
+        (!('weekKey' in data) || (data.weekKey is string && data.weekKey.size() <= 16)) &&
+        (!('weeklyXp' in data) || (data.weeklyXp is int && data.weeklyXp >= 0 && data.weeklyXp <= 10000000)) &&
+        (!('vipExpiresAt' in data) || (data.vipExpiresAt is int && data.vipExpiresAt >= 0 && data.vipExpiresAt <= 9999999999999)) &&
+        (!('vipTrialUsed' in data) || data.vipTrialUsed is bool) &&
+        (!('vipFreeDaysStacked' in data) || (data.vipFreeDaysStacked is int && data.vipFreeDaysStacked >= 0 && data.vipFreeDaysStacked <= 30)) &&
+        (!('streakFreezes' in data) || (data.streakFreezes is int && data.streakFreezes >= 0 && data.streakFreezes <= 10)) &&
+        (!('inviteCode' in data) || (data.inviteCode is string && data.inviteCode.size() <= 24)) &&
+        (!('referredByCode' in data) || (data.referredByCode is string && data.referredByCode.size() <= 24)) &&
+        (!('referrals' in data) || (data.referrals is list && data.referrals.size() <= 10 && (data.referrals.size() == 0 || data.referrals[0] is map))) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLeaderboardEntry(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+        data.equippedHat is string && data.equippedHat in ['none', 'crown', 'grad', 'wizard', 'star'] &&
+        data.currentLevel is int && data.currentLevel >= 1 && data.currentLevel <= 15 &&
+        data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 10000000 &&
+        data.points is int && data.points >= 0 && data.points <= 10000000 &&
+        data.levelScore is int && data.levelScore >= 100000000 && data.levelScore <= 2000000000 &&
+        data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLevelProgress(data) {
+      return data.levelNumber is int && data.levelNumber >= 1 && data.levelNumber <= 15 &&
+        data.worldNumber is int && data.worldNumber >= 1 && data.worldNumber <= 3 &&
+        data.unlocked is bool &&
+        data.completed is bool &&
+        data.mastered is bool &&
+        data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 100 &&
+        data.attempts is int && data.attempts >= 0 && data.attempts <= 10000 &&
+        data.stars is int && data.stars >= 0 && data.stars <= 3 &&
+        data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 100000 &&
+        data.currentStage is int && data.currentStage >= 0 && data.currentStage <= 4 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidReviewItem(data) {
+      return data.levelNumber is int && data.levelNumber >= 1 && data.levelNumber <= 15 &&
+        data.questionId is string && data.questionId.size() >= 1 && data.questionId.size() <= 64 &&
+        data.promptDarija is string && data.promptDarija.size() >= 1 && data.promptDarija.size() <= 300 &&
+        (!('expression' in data) || (data.expression is string && data.expression.size() <= 160)) &&
+        data.termFr is string && data.termFr.size() <= 100 &&
+        data.userAnswer is string && data.userAnswer.size() <= 100 &&
+        data.correctAnswer is string && data.correctAnswer.size() >= 1 && data.correctAnswer.size() <= 100 &&
+        data.explanationDarija is string && data.explanationDarija.size() >= 1 && data.explanationDarija.size() <= 400 &&
+        data.mistakeCount is int && data.mistakeCount >= 1 && data.mistakeCount <= 1000 &&
+        data.resolved is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAchievement(data) {
+      return data.code is string && data.code.size() >= 1 && data.code.size() <= 48 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 60 &&
+        data.xpBonus is int && data.xpBonus >= 0 && data.xpBonus <= 500 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll([
+          'userId', 'displayName', 'ageGroup', 'onboardingCompleted', 'placementCompleted',
+          'startingLevel', 'currentLevel', 'totalXp', 'dailyGoalXp', 'todayXp',
+          'streakDays', 'bestStreakDays', 'lastActiveDate', 'hearts', 'maxHearts',
+          'totalCorrect', 'totalAttempted', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'ageGroup', 'onboardingCompleted', 'placementCompleted',
+          'startingLevel', 'currentLevel', 'totalXp', 'dailyGoalXp', 'todayXp',
+          'streakDays', 'bestStreakDays', 'lastActiveDate', 'hearts', 'maxHearts',
+          'totalCorrect', 'totalAttempted', 'preferredLanguage', 'lastStreakBonusDate',
+          'streakBonusXpTotal', 'coins', 'equippedHat', 'equippedCharacter', 'equippedAura',
+          'equippedTheme', 'equippedTitle', 'ownedItemsCsv', 'activeDaysCsv', 'bossesDefeatedCsv',
+          'speedRunBestScore', 'speedRunBestStreak', 'missionsDate', 'missionsLessonsDone',
+          'missionsQuestionsSolved', 'missionsReviewsDone', 'missionsClaimedCsv', 'weekKey',
+          'weeklyXp', 'vipExpiresAt', 'vipTrialUsed', 'vipFreeDaysStacked', 'streakFreezes',
+          'inviteCode', 'referredByCode', 'referrals', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'ageGroup', 'onboardingCompleted', 'placementCompleted',
+          'startingLevel', 'currentLevel', 'totalXp', 'dailyGoalXp', 'todayXp',
+          'streakDays', 'bestStreakDays', 'lastActiveDate', 'hearts',
+          'totalCorrect', 'totalAttempted', 'preferredLanguage', 'lastStreakBonusDate',
+          'streakBonusXpTotal', 'coins', 'equippedHat', 'equippedCharacter', 'equippedAura',
+          'equippedTheme', 'equippedTitle', 'ownedItemsCsv', 'activeDaysCsv', 'bossesDefeatedCsv',
+          'speedRunBestScore', 'speedRunBestStreak', 'missionsDate', 'missionsLessonsDone',
+          'missionsQuestionsSolved', 'missionsReviewsDone', 'missionsClaimedCsv', 'weekKey',
+          'weeklyXp', 'vipExpiresAt', 'vipTrialUsed', 'vipFreeDaysStacked', 'streakFreezes',
+          'inviteCode', 'referredByCode', 'referrals', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /level_progress/{levelId} {
+        allow get: if isOwner(userId) && isValidId(levelId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(levelId) &&
+          incoming().keys().hasAll([
+            'levelNumber', 'worldNumber', 'unlocked', 'completed', 'mastered',
+            'bestScore', 'attempts', 'stars', 'xpEarned', 'currentStage',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'levelNumber', 'worldNumber', 'unlocked', 'completed', 'mastered',
+            'bestScore', 'attempts', 'stars', 'xpEarned', 'currentStage',
+            'createdAt', 'updatedAt'
+          ]) &&
+          isValidLevelProgress(incoming());
+
+        allow update: if isOwner(userId) &&
+          isValidId(levelId) &&
+          isValidLevelProgress(incoming()) &&
+          incoming().levelNumber == existing().levelNumber &&
+          incoming().worldNumber == existing().worldNumber &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'unlocked', 'completed', 'mastered', 'bestScore', 'attempts',
+            'stars', 'xpEarned', 'currentStage', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(levelId);
+      }
+
+      match /review_items/{reviewId} {
+        allow get: if isOwner(userId) && isValidId(reviewId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(reviewId) &&
+          incoming().keys().hasAll([
+            'levelNumber', 'questionId', 'promptDarija', 'termFr', 'userAnswer',
+            'correctAnswer', 'explanationDarija', 'mistakeCount', 'resolved',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'levelNumber', 'questionId', 'promptDarija', 'expression', 'termFr', 'userAnswer',
+            'correctAnswer', 'explanationDarija', 'mistakeCount', 'resolved',
+            'createdAt', 'updatedAt'
+          ]) &&
+          isValidReviewItem(incoming());
+
+        allow update: if isOwner(userId) &&
+          isValidId(reviewId) &&
+          isValidReviewItem(incoming()) &&
+          incoming().levelNumber == existing().levelNumber &&
+          incoming().questionId == existing().questionId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'expression', 'userAnswer', 'mistakeCount', 'resolved', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(reviewId);
+      }
+
+      match /achievements/{achievementId} {
+        allow get: if isOwner(userId) && isValidId(achievementId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(achievementId) &&
+          incoming().keys().hasAll(['code', 'title', 'xpBonus', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['code', 'title', 'xpBonus', 'createdAt', 'updatedAt']) &&
+          isValidAchievement(incoming());
+
+        allow update: if isOwner(userId) &&
+          isValidId(achievementId) &&
+          isValidAchievement(incoming()) &&
+          incoming().code == existing().code &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'xpBonus', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(achievementId);
+      }
+    }
+
+    // --- Public Authenticated Leaderboards (Level/All-Time, Daily, Weekly) ---
+    match /leaderboard_all/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn();
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll([
+          'userId', 'displayName', 'equippedHat', 'currentLevel', 'totalXp',
+          'points', 'levelScore', 'streakDays', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'equippedHat', 'currentLevel', 'totalXp',
+          'points', 'levelScore', 'streakDays', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidLeaderboardEntry(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidLeaderboardEntry(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'equippedHat', 'currentLevel', 'totalXp',
+          'points', 'levelScore', 'streakDays', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    match /leaderboard_daily/{dateKey}/entries/{userId} {
+      allow get: if isSignedIn() && isValidDateKey(dateKey) && isValidId(userId);
+      allow list: if isSignedIn() && isValidDateKey(dateKey);
+
+      allow create: if isOwner(userId) &&
+        isValidDateKey(dateKey) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll([
+          'userId', 'displayName', 'equippedHat', 'currentLevel', 'totalXp',
+          'points', 'levelScore', 'streakDays', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'equippedHat', 'currentLevel', 'totalXp',
+          'points', 'levelScore', 'streakDays', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidLeaderboardEntry(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidDateKey(dateKey) &&
+        isValidId(userId) &&
+        isValidLeaderboardEntry(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'equippedHat', 'currentLevel', 'totalXp',
+          'points', 'levelScore', 'streakDays', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidDateKey(dateKey) && isValidId(userId);
+    }
+
+    match /leaderboard_weekly/{weekKey}/entries/{userId} {
+      allow get: if isSignedIn() && isValidWeekKey(weekKey) && isValidId(userId);
+      allow list: if isSignedIn() && isValidWeekKey(weekKey);
+
+      allow create: if isOwner(userId) &&
+        isValidWeekKey(weekKey) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll([
+          'userId', 'displayName', 'equippedHat', 'currentLevel', 'totalXp',
+          'points', 'levelScore', 'streakDays', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'equippedHat', 'currentLevel', 'totalXp',
+          'points', 'levelScore', 'streakDays', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidLeaderboardEntry(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidWeekKey(weekKey) &&
+        isValidId(userId) &&
+        isValidLeaderboardEntry(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'equippedHat', 'currentLevel', 'totalXp',
+          'points', 'levelScore', 'streakDays', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidWeekKey(weekKey) && isValidId(userId);
+    }
+  }
+}

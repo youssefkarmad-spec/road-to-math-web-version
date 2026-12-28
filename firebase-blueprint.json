@@ -1,0 +1,214 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Learner profile, placement outcome, XP, streak, hearts, cosmetics, VIP, and referrals for Road to Math. Clients must submit serverTimestamp() for createdAt and updatedAt.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated Firebase UID matching the document ID." },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 60, "description": "Learner display name (1..60 chars)." },
+        "ageGroup": { "type": "string", "enum": ["child", "teen", "university", "adult", "beginner"] },
+        "onboardingCompleted": { "type": "boolean" },
+        "placementCompleted": { "type": "boolean" },
+        "startingLevel": { "type": "integer", "description": "Starting level number (1..15)." },
+        "currentLevel": { "type": "integer", "description": "Current active level number (1..15)." },
+        "totalXp": { "type": "integer", "description": "Accumulated XP." },
+        "dailyGoalXp": { "type": "integer", "description": "Daily XP goal (10..200)." },
+        "todayXp": { "type": "integer", "description": "XP earned on lastActiveDate." },
+        "streakDays": { "type": "integer", "description": "Current consecutive learning streak in days." },
+        "bestStreakDays": { "type": "integer", "description": "All-time best streak in days." },
+        "lastActiveDate": { "type": "string", "maxLength": 16, "description": "ISO date YYYY-MM-DD of last learning activity." },
+        "hearts": { "type": "integer", "description": "Current hearts/attempts remaining (0..5)." },
+        "maxHearts": { "type": "integer", "description": "Maximum hearts (5)." },
+        "totalCorrect": { "type": "integer", "description": "Total correct exercise answers." },
+        "totalAttempted": { "type": "integer", "description": "Total attempted exercise answers." },
+        "preferredLanguage": { "type": "string", "enum": ["ar", "fr", "en", "darija"], "description": "Selected app language." },
+        "lastStreakBonusDate": { "type": "string", "maxLength": 16, "description": "ISO date YYYY-MM-DD when the daily streak bonus was last claimed." },
+        "streakBonusXpTotal": { "type": "integer", "description": "Lifetime bonus XP earned from consecutive daily streaks." },
+        "coins": { "type": "integer", "description": "Earned coin balance." },
+        "equippedHat": { "type": "string", "enum": ["none", "crown", "grad", "wizard", "star"] },
+        "equippedCharacter": {
+          "type": "string",
+          "enum": ["piko_cat", "raven", "pink_rabbit", "atlas_lion", "astro_girl", "sage_fox", "prof_owl", "dino_kid", "dragon_vip", "phoenix_vip"]
+        },
+        "equippedAura": {
+          "type": "string",
+          "enum": ["none", "aura_mint", "aura_sky", "aura_peach", "aura_bronze", "aura_silver", "aura_electric", "aura_emerald_fire", "aura_galaxy", "aura_legend_nova", "aura_vip_royal"]
+        },
+        "equippedTheme": {
+          "type": "string",
+          "enum": ["emerald", "ocean", "sunset", "galaxy", "pink", "midnight", "desert_gold", "vip_imperial"]
+        },
+        "equippedTitle": { "type": "string", "maxLength": 60 },
+        "ownedItemsCsv": { "type": "string", "maxLength": 800 },
+        "activeDaysCsv": { "type": "string", "maxLength": 1200 },
+        "bossesDefeatedCsv": { "type": "string", "maxLength": 120 },
+        "speedRunBestScore": { "type": "integer" },
+        "speedRunBestStreak": { "type": "integer" },
+        "missionsDate": { "type": "string", "maxLength": 16 },
+        "missionsLessonsDone": { "type": "integer" },
+        "missionsQuestionsSolved": { "type": "integer" },
+        "missionsReviewsDone": { "type": "integer" },
+        "missionsClaimedCsv": { "type": "string", "maxLength": 200 },
+        "weekKey": { "type": "string", "maxLength": 16, "description": "ISO week key YYYY-Www for weekly ranking resets." },
+        "weeklyXp": { "type": "integer", "description": "XP accumulated during weekKey." },
+        "vipExpiresAt": { "type": "integer", "description": "Epoch ms when VIP expires." },
+        "vipTrialUsed": { "type": "boolean" },
+        "vipFreeDaysStacked": { "type": "integer", "description": "Total free VIP days stacked via referrals (0..30)." },
+        "streakFreezes": { "type": "integer", "description": "Available VIP streak freeze shields (0..10)." },
+        "inviteCode": { "type": "string", "maxLength": 24 },
+        "referredByCode": { "type": "string", "maxLength": 24 },
+        "referrals": { "type": "array", "description": "Bounded list (max 10) of referred friends." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp updated on every mutation." }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "ageGroup",
+        "onboardingCompleted",
+        "placementCompleted",
+        "startingLevel",
+        "currentLevel",
+        "totalXp",
+        "dailyGoalXp",
+        "todayXp",
+        "streakDays",
+        "bestStreakDays",
+        "lastActiveDate",
+        "hearts",
+        "maxHearts",
+        "totalCorrect",
+        "totalAttempted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LevelProgress": {
+      "title": "LevelProgress",
+      "description": "Per-level completion, stage progress, and mastery stats.",
+      "type": "object",
+      "properties": {
+        "levelNumber": { "type": "integer", "description": "Curriculum level number (1..15)." },
+        "worldNumber": { "type": "integer", "description": "Curriculum world number (1..3)." },
+        "unlocked": { "type": "boolean" },
+        "completed": { "type": "boolean" },
+        "mastered": { "type": "boolean" },
+        "bestScore": { "type": "integer", "description": "Best mastery score percentage (0..100)." },
+        "attempts": { "type": "integer", "description": "Number of level attempts." },
+        "stars": { "type": "integer", "description": "Earned stars (0..3)." },
+        "xpEarned": { "type": "integer", "description": "XP earned on this level." },
+        "currentStage": { "type": "integer", "description": "Current methodology stage (0..4)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "levelNumber",
+        "worldNumber",
+        "unlocked",
+        "completed",
+        "mastered",
+        "bestScore",
+        "attempts",
+        "stars",
+        "xpEarned",
+        "currentStage",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReviewItem": {
+      "title": "ReviewItem",
+      "description": "Incorrect exercise recorded for targeted review.",
+      "type": "object",
+      "properties": {
+        "levelNumber": { "type": "integer" },
+        "questionId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "promptDarija": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "expression": { "type": "string", "maxLength": 160 },
+        "termFr": { "type": "string", "maxLength": 100 },
+        "userAnswer": { "type": "string", "maxLength": 100 },
+        "correctAnswer": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "explanationDarija": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "mistakeCount": { "type": "integer" },
+        "resolved": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "levelNumber",
+        "questionId",
+        "promptDarija",
+        "termFr",
+        "userAnswer",
+        "correctAnswer",
+        "explanationDarija",
+        "mistakeCount",
+        "resolved",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserAchievement": {
+      "title": "UserAchievement",
+      "description": "Unlocked gamification badge record.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "xpBonus": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "title", "xpBonus", "createdAt", "updatedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public learner ranking entry containing non-sensitive display stats only.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "equippedHat": { "type": "string", "enum": ["none", "crown", "grad", "wizard", "star"] },
+        "currentLevel": { "type": "integer" },
+        "totalXp": { "type": "integer" },
+        "points": { "type": "integer" },
+        "levelScore": { "type": "integer" },
+        "streakDays": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "equippedHat", "currentLevel", "totalXp", "points", "levelScore", "streakDays", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user learner profile and gamification summary."
+    },
+    "/users/{userId}/level_progress/{levelId}": {
+      "schema": { "$ref": "#/entities/LevelProgress" },
+      "description": "Per-level progress across the 15 MVP levels."
+    },
+    "/users/{userId}/review_items/{reviewId}": {
+      "schema": { "$ref": "#/entities/ReviewItem" },
+      "description": "Incorrect exercise answers saved for review."
+    },
+    "/users/{userId}/achievements/{achievementId}": {
+      "schema": { "$ref": "#/entities/UserAchievement" },
+      "description": "Earned achievement badges for the learner."
+    },
+    "/leaderboard_all/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Global level and all-time XP ranking ordered by levelScore DESC."
+    },
+    "/leaderboard_daily/{dateKey}/entries/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Daily XP ranking scoped by ISO date YYYY-MM-DD ordered by points DESC."
+    },
+    "/leaderboard_weekly/{weekKey}/entries/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Weekly XP ranking scoped by ISO week YYYY-Www ordered by points DESC."
+    }
+  }
+}
